@@ -3,10 +3,9 @@ using Brutal.Numerics;
 using KSA;
 using System.Globalization;
 
-namespace StellariumCatalog;
+namespace OhMyStars;
 
 internal static class IAUConstellationsRenderer {
-    private static readonly ImColor8 white = new ImColor8(255, 255, 255, 255);
     private static readonly List<Segment> segments = new();
 
     public static void Init() {
@@ -16,7 +15,7 @@ internal static class IAUConstellationsRenderer {
             "My Games",
             "Kitten Space Agency",
             "mods",
-            "StellariumCatalog",
+            "OhMyStars",
             "lines_in_20.txt");
 
         LoadConstellationLines(lines_in_20_path);
@@ -24,22 +23,24 @@ internal static class IAUConstellationsRenderer {
 
     public static void Draw(ImDrawListPtr draw_list, Camera camera, double3 center, double radius) {
         double3 centerD = new double3(center.X, center.Y, center.Z);
+        ImColor8 lineColor = StellariumRenderer.ToLineColor(StellariumRenderer.iauLineColor, StellariumRenderer.iauLineOpacity);
 
         foreach(Segment segment in segments) {
-            double3 mirroredA = StarDirectionConverter.MirrorForGameSkybox(segment.A);
-            double3 mirroredB = StarDirectionConverter.MirrorForGameSkybox(segment.B);
+            double3 a = centerD + StellariumRenderer.ApplyAlignment(segment.A) * radius;
+            double3 b = centerD + StellariumRenderer.ApplyAlignment(segment.B) * radius;
 
-            double3 correctedA = StarDirectionConverter.RotateConstellationToGameSky(mirroredA);
-            double3 correctedB = StarDirectionConverter.RotateConstellationToGameSky(mirroredB);
-
-            double3 a = centerD + correctedA * radius;
-            double3 b = centerD + correctedB * radius;
+            double3 midpoint = (a + b) * 0.5d;
+            if(!StellariumRenderer.IsVisibleFromCamera(a) ||
+                !StellariumRenderer.IsVisibleFromCamera(midpoint) ||
+                !StellariumRenderer.IsVisibleFromCamera(b)) {
+                continue;
+            }
 
             ImDrawListExtensions.AddLine(
                 draw_list,
-                camera.EgoToScreen(a),
-                camera.EgoToScreen(b),
-                white,
+                StellariumRenderer.EgoToOverlayScreen(camera, a),
+                StellariumRenderer.EgoToOverlayScreen(camera, b),
+                lineColor,
                 2f);
         }
     }
